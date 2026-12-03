@@ -69,6 +69,11 @@ rpi: CFLAGS += -O3 -mcpu=cortex-a7 -mfpu=neon-vfpv4
 rpi: $(OBJS)
 	$(CC) $(CFLAGS) -o $(TARGET) $^
 
+# Android / Termux – AArch64, 64 bit
+android: CFLAGS += -O3 -mcpu=native
+android: $(OBJS)
+	$(CC) $(CFLAGS) -o $(TARGET) $^
+
 # NNUE-specific optimization
 nnue.o: CFLAGS += -ffast-math
 
