@@ -2,7 +2,7 @@
 .DEFAULT_GOAL := all
 
 CC = gcc
-CFLAGS = -std=c23 -Wall -Wextra -pedantic -MMD -MP
+CFLAGS = -std=c23 -D_DEFAULT_SOURCE -Wall -Wextra -pedantic -MMD -MP
 INC_DIR = headers
 
 ifdef DEBUG
