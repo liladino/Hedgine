@@ -19,7 +19,7 @@ void testLasker(){
 	printBitBoard2d(stdout, board);
 	
 	strcpy(command, "go movetime 15000");
-	parseGo(command, &board, &tomove);	
+	parseGo(command, &board, &tomove, temp);
 	
 	free(command);
 }
@@ -38,7 +38,7 @@ void testEnglish(){
 	printBitBoard2d(stdout, board);
 	
 	strcpy(command, "go movetime 15000");
-	parseGo(command, &board, &tomove);
+	parseGo(command, &board, &tomove, temp);
 	
 	free(command);
 }
@@ -524,7 +524,7 @@ void testSearchSpeed(int depth){
 		parsePosition(positionCmd, &board, &tomove, &fmv, &movenum);
 
 		long start = getTime_ms();
-		parseGo(goCmd, &board, &tomove);
+		parseGo(goCmd, &board, &tomove, movenum);
 		times[c] = getTime_ms() - start;
 		nodes[c] = getSearchedNodes();
 
