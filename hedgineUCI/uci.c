@@ -168,7 +168,7 @@ void resetTimeControl(){
 }
 
 // parse UCI command "go"
-void parseGo(const char *command, const bitboard* board, const sidetomove *tomove) {
+void parseGo(const char *command, const bitboard* board, const sidetomove *tomove, int movenum) {
 	resetTimeControl();
 
 	bool infinite = false;
@@ -232,7 +232,7 @@ void parseGo(const char *command, const bitboard* board, const sidetomove *tomov
 		if (rem >= 0) {
 			info.timeControl = true;
 			info.timeRemaining = rem;
-			setMoveTime(inc);
+			setMoveTime(inc, movenum);
 		}
 	}
 
@@ -299,7 +299,7 @@ void UCIloop(bitboard* board, sidetomove *tomove, int* fmv, int* movenum) {
 			clearTransTable();
 		}
 		else if ((compareToken(input, "go", 2))){
-			parseGo(input, board, tomove);
+			parseGo(input, board, tomove, *movenum);
 		}
 		else if ((compareToken(input, "quit", 4))){
 			info.quit = true;
@@ -387,7 +387,7 @@ void initializeAll(){
 
 // get time in milliseconds
 long int getTime_ms(){
-	#ifdef WIN64
+	#ifdef _WIN32
 		// GetTickCount only ticks every ~15.6ms, too coarse for short move times
 		static LARGE_INTEGER freq, base;
 		LARGE_INTEGER now;
@@ -414,7 +414,7 @@ long int getTime_ms(){
 */
   
 int inputWaiting(){
-	#ifndef WIN32
+	#ifndef _WIN32
 		fd_set readfds;
 		struct timeval tv;
 		FD_ZERO (&readfds);
@@ -483,72 +483,47 @@ void readInput() {
 	if (input != NULL) free(input);
 }
 	
+void setMoveTime(int increment, int movenum){
+    int available = info.timeRemaining - info.moveOverhead;
 
-static void baseMoveTime(int increment);
+    if (available <= 0){
+        info.moveTime = 1;
+        return;
+    }
 
-void setMoveTime(int increment){
-	baseMoveTime(increment);
+    if (increment < 0) increment = 0;
 
-	/* The increment is only credited after the move, so the budget must fit
-	 * in what is on the clock now, minus the latency reserve. Never spend
-	 * more than half of it on one move. */
-	int available = info.timeRemaining - info.moveOverhead;
-	if (info.moveTime > available / 2) info.moveTime = available / 2;
-	if (info.moveTime < 1) info.moveTime = 1;
-}
+    int divisor;
 
-static void baseMoveTime(int increment){
-	#define SECOND 1000
-	info.moveTime = increment - 100;
-	if (info.moveTime < 0) info.moveTime = 0;
-	
-	if (info.timeRemaining <= 0.5 * SECOND){ //half a sec left
-		info.moveTime += 50;
-		return;
-	}
-	if (info.timeRemaining <= SECOND){ //1 sec left
-		info.moveTime += 100;
-		return;
-	}
-	if (info.timeRemaining <= 2 * SECOND){ //2 sec left
-		info.moveTime += info.timeRemaining / 5; //gets down from .4 sec to .1 sec
-		return;
-	}
-	if (info.timeRemaining <= 10 * SECOND){ //10 sec left
-		info.moveTime += 500 + (info.timeRemaining - 2000) / 16; //1 sec and gets down to half sec
-		return;
-	}
-	if (info.timeRemaining <= 30 * SECOND){ //30 sec left
-		info.moveTime += 1.5 * SECOND; //1.5 sec
-		return;
-	}
-	if (info.timeRemaining <= 60 * SECOND){ //1 min left
-		info.moveTime += 2.1 * SECOND; //2.1 sec
-		return;
-	}
-	if (info.timeRemaining <= 2 * 60 * SECOND){ //2 min left
-		info.moveTime += 3.72 * SECOND; //3.7 sec
-		return;
-	}
-	if (info.timeRemaining <= 3 * 60 * SECOND){ //3 min left
-		info.moveTime += 5.45 * SECOND; //5.5 sec
-		return;
-	}
-	if (info.timeRemaining <= 5 * 60 * SECOND){ //5 min left
-		info.moveTime += 7.91 * SECOND; 
-		return;
-	}
-	if (info.timeRemaining <= 10 * 60 * SECOND){ //10 min left
-		info.moveTime += 9.9 * SECOND; 
-		return;
-	}
-	if (info.timeRemaining <= 20 * 60 * SECOND){ //20 min left
-		info.moveTime += 15 * SECOND; 
-		return;
-	}
-	if (info.timeRemaining <= 45 * 60 * SECOND){ //45 min left
-		info.moveTime += 30 * SECOND; 
-		return;
-	}
-	info.moveTime += 40 * SECOND; 	
+    // Opening: conserve time
+    if (movenum <= 10){
+        divisor = 60;
+    }
+    // Transition into middlegame
+    else if (movenum < 25){
+        divisor = 60 - (movenum - 10) * 35 / 11;
+    }
+    // Middlegame: spend more time
+    else if (movenum <= 40){
+        divisor = 15;
+    }
+    // Transition into late game
+    else if (movenum < 60){
+        divisor = 16 + (movenum - 40) * 4 / 5;
+    }
+    // Late game
+    else{
+        divisor = 35;
+    }
+
+    // Base allocation + 80% of increment
+    info.moveTime = available / divisor
+                  + increment - increment / 5;
+
+    // Never spend more than 20% of the available clock
+    if (info.moveTime > available / 5)
+        info.moveTime = available / 5;
+
+    if (info.moveTime < 1)
+        info.moveTime = 1;
 }

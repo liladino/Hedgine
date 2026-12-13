@@ -10,7 +10,7 @@ const bitMove NULLBITMOVE = {0, 0, 0, -1, 0};
 #define NegINF  -2147480000
 #define MATE_NOW WHITEWON //2147400000 much less than infinities
 #define MAXSEARCHDEPTH 64
-#define MAX_QSEARCH_DEPTH 16
+#define MAX_QSEARCH_DEPTH 12
 #define MAXPLY (MAXSEARCHDEPTH + MAX_QSEARCH_DEPTH) 
 #define HISTORY_MAX 16384 //well below the killer move scores in move picker
 
@@ -135,24 +135,34 @@ static int quiescenceSearch(sidetomove tomove, int alpha, int beta, int ply, int
     	return staticEval(&s_searchBoard, tomove);
 	}
 
-	if (isRepetition(s_searchBoard.hashValue, s_searchBoard.fmv)){
-		return 0;
-	}
-
 	bool inCheck = bitInCheck(&s_searchBoard, tomove);
+	int stand = 0;
 
+	#define DELTA_PRUNE_MARGIN 200
+	const u64 nonPawn = 
+		s_searchBoard.piece[wqueen] | s_searchBoard.piece[wrook] 
+		| s_searchBoard.piece[wbishop] | s_searchBoard.piece[wknight]
+		| s_searchBoard.piece[bqueen] | s_searchBoard.piece[brook] 
+		| s_searchBoard.piece[bbishop] | s_searchBoard.piece[bknight];
+	const bool deltaPrune = !inCheck && __builtin_popcountll(nonPawn) >= 6;
+	bool pruned = false;
 	if (!inCheck) {
 		//~ printBitBoard2d(stdout, s_searchBoard);
-		int stand = staticEval(&s_searchBoard, tomove);
+		stand = staticEval(&s_searchBoard, tomove);
 		if (stand >= beta) {
-			return hasLegalMove(&s_searchBoard, tomove) ? beta : 0;
+			// return hasLegalMove(&s_searchBoard, tomove) ? beta : 0;
+			return beta;
 		}
 		if (stand > alpha){
 			alpha = stand;
 		}
 	}
-
-	storeRepetiton(s_searchBoard.hashValue);
+	else {
+		if (isRepetition(s_searchBoard.hashValue, s_searchBoard.fmv)){
+			return 0;
+		}
+		storeRepetiton(s_searchBoard.hashValue);
+	}
 
 	int actualLegalMoves = 0;
 
@@ -171,36 +181,59 @@ static int quiescenceSearch(sidetomove tomove, int alpha, int beta, int ply, int
 		if (!isCastlingLegal(&s_searchBoard, tomove, &currentMove)){
 			continue;
 		}
+
+		// delta pruning
+		if (deltaPrune && !(currentMove.flags & PROMOTION_FLAG)) {
+			int value = 0;
+			if (currentMove.flags & EN_PASSANT_FLAG){
+				value = 100;
+			}
+			else {
+				value = pieceValue(currentMove.to);
+			}
+			if (stand + value + DELTA_PRUNE_MARGIN < alpha){
+				pruned = true;
+				continue;
+			}
+		}
+
 		bitUndo u = makeMove(&s_searchBoard, &currentMove);
 		if (bitInCheck(&s_searchBoard, tomove)){
 			undoMove(&s_searchBoard, &currentMove, &u);
-			if (g_stopSearch) { 
-				rmLastRepetition();
-				return 0; 
+			if (g_stopSearch) {
+				if (inCheck){ 
+					rmLastRepetition();
+				}
+				return 0;
 			}
 			continue;
 		}
 
 		++actualLegalMoves;
 		NNUE_PUSH(&currentMove, &u);
-
 		int eval = -quiescenceSearch(!tomove, -beta, -alpha, ply+1, qdepth+1);
 		NNUE_POP();
 		undoMove(&s_searchBoard, &currentMove, &u);
-		if (g_stopSearch) { 
-			rmLastRepetition();
+		if (g_stopSearch) {
+			if (inCheck){ 
+				rmLastRepetition();
+			}
 			return 0; 
 		}
 
 		if (eval >= beta) {
-			rmLastRepetition();
+			if (inCheck){ 
+				rmLastRepetition();
+			}
 			return beta;
 		}
 		alpha = i_max(alpha, eval);
 	}
-	rmLastRepetition();
+	if (inCheck){ 
+		rmLastRepetition();
+	}
 	
-	if (0 == actualLegalMoves) {
+	if (0 == actualLegalMoves && !pruned) {
 		if (inCheck){
 			return -(MATE_NOW - ply);
 		}

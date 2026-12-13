@@ -282,6 +282,8 @@ bool lastMoveWasCapture(const bitboard* const lastboard, const move m, const sid
 	return lastboard->piece[tomove == white ? wpawn : bpawn] & fromsquare;
 }
 
+static int s_pieceValue[12] = { 0, 900, 500, 300, 300, 100, 0, 900, 500, 300, 300, 100 };
+
 int8_t mailbox[64] = 
 	{-1, -1, -1, -1, -1, -1, -1, -1,
 	 -1, -1, -1, -1, -1, -1, -1, -1,
@@ -291,18 +293,28 @@ int8_t mailbox[64] =
 	 -1, -1, -1, -1, -1, -1, -1, -1,
 	 -1, -1, -1, -1, -1, -1, -1, -1,
 	 -1, -1, -1, -1, -1, -1, -1, -1};
-	 
-int attackValue(int from, int to){
-	static int pieceValue[12] = { 0, 900, 500, 300, 300, 100, 0, 900, 500, 300, 300, 100 };
+
+int pieceValue(int index){
 	#ifdef DEBUG
 	if (mailbox[to] < 0){
 		printf("Error:\nfrom: %2d piece: %d\nto:   %2d piece: %d\n", from, mailbox[from], to, mailbox[to]);
-		printf("pieceValue[mailbox[to]]=%d;", pieceValue[mailbox[to]]);
+		printf("s_pieceValue[mailbox[to]]=%d;", s_pieceValue[mailbox[to]]);
+		exit(1);
+	}
+	#endif
+	return s_pieceValue[mailbox[index]];
+}
+
+int attackValue(int from, int to){
+	#ifdef DEBUG
+	if (mailbox[to] < 0){
+		printf("Error:\nfrom: %2d piece: %d\nto:   %2d piece: %d\n", from, mailbox[from], to, mailbox[to]);
+		printf("s_pieceValue[mailbox[to]]=%d;", s_pieceValue[mailbox[to]]);
 		exit(1);
 	}
 	#endif
 	//MVV-LVA: the victim decides, the cheaper attacker only breaks the ties
-	return 10 * pieceValue[mailbox[to]] - pieceValue[mailbox[from]];
+	return 10 * s_pieceValue[mailbox[to]] - s_pieceValue[mailbox[from]];
 }
 
 void setMailBox(const bitboard* const board){

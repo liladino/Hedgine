@@ -1,3 +1,21 @@
+Date: 	Dec 13 2026:
+	Experimented with qsearch. Limiting the max depth did not have a great 
+	effect. Both 8, and 12 scored undecisive results against depth max 16, with
+	8 leaning slightly worse, and 12 leaning slightly better.
+
+	The main culprit in the cost is the hasLegalMove call, making up more than 
+	half of the quiescence nodes, which are already the majority of the examined
+	nodes.
+	The stand pat check can be removed - stalemates are very rare compared to 
+	the supposed gain this could bring. The stalemate check after we no captures
+	were found make up for only a few percents, less that what the full evasion
+	lists bring. 
+	Another improvement: repetition checks only in check positions.
+
+	The stalemate check removal brought a measurable increase at at least +40 
+	Elo, the delta pruning against it was a smaller difference at arpund +17 
+	Elo, tho with significance.
+
 Date:	Nov 26 2026:
 	Added blind networks. They conatin less information than the full 
 	piece-square net:

@@ -12,8 +12,8 @@ bool sameMove(const bitMove* const a, const bitMove* const b) {
  * every tactical move (e.g. the quiet evasions in quiescence).
  * */
 static int scoreTactical(const bitMove* m) {
-	static int pieceValue[12] = { 0, 900, 500, 300, 300, 100, 0, 900, 500, 300, 300, 100 };
-	if (m->flags & PROMOTION_FLAG) { return 900000 + pieceValue[m->promotion]; }
+	static int s_pieceValue[12] = { 0, 900, 500, 300, 300, 100, 0, 900, 500, 300, 300, 100 };
+	if (m->flags & PROMOTION_FLAG) { return 900000 + s_pieceValue[m->promotion]; }
 	if (m->flags & (EN_PASSANT_FLAG)) { return 800000 + 900; }
 	if (m->flags & (CAPTURE_FLAG)) { return 800000 + attackValue(m->from, m->to); }
 	return 0;

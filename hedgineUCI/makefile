@@ -16,10 +16,6 @@ NNUE_NET ?= ../nnue/data/full_psq.bin
 CFLAGS += -DUSE_NNUE -DNNUE_EMBED_FILE='"$(NNUE_NET)"'
 endif
 
-ifdef BENCH
-CFLAGS += -O3 -DBENCH
-endif
-
 SRCS = $(wildcard *.c)
 OBJS = $(SRCS:.c=.o)
 DEPS = $(OBJS:.o=.d)

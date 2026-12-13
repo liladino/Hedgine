@@ -38,6 +38,8 @@ bitMove convertMoveToBitMove(bitboard* board, sidetomove tomove, const move m);
 
 bool lastMoveWasCapture(const bitboard* lastboard, const move m, const sidetomove tomove);
 
+int pieceValue(int index);
+
 void setMailBox(const bitboard* board);
 
 void printMailBox();

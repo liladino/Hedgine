@@ -7,7 +7,7 @@
 #include "engine.h"
 #include "tests.h"
 
-#ifdef WIN32
+#ifdef _WIN32
 #include "windows.h"
 #endif
 
@@ -33,10 +33,10 @@ void readInput();
 
 void parsePosition(const char *command, bitboard* bboard, sidetomove *tomove, int* fmv, int* movenum);
 
-void parseGo(const char *command, const bitboard* board, const sidetomove *tomove);
+void parseGo(const char *command, const bitboard* board, const sidetomove *tomove, int movenum);
 
 void UCIloop(bitboard* board, sidetomove *tomove, int* fmv, int* movenum);
 
-void setMoveTime(int increment);
+void setMoveTime(int increment, int movenum);
 
 #endif
