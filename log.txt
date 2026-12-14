@@ -1,3 +1,15 @@
+Date: 	Dec 14 2026:
+	Implemented a HCE fallback for positions with wrong colored bishops and 
+	flank pawns against a lone king, along with RR vs R positions. Added a new
+	condition for the latter, now HCE wins too (smaller advantage when the 
+	opposite side has their rook).
+
+	Generated a bunch more data, trained new network. 
+	New naming convention: only net.bin and net.golden.txt is pushed, that 
+	should hold the newest psq net. 
+	The new net performed well against the latest net:
+	3LL 32LD 42WL/DD 69WD 54WW, +125 Elo (+87,1 - +164,9)
+
 Date: 	Dec 13 2026:
 	Experimented with qsearch. Limiting the max depth did not have a great 
 	effect. Both 8, and 12 scored undecisive results against depth max 16, with

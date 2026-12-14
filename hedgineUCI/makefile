@@ -12,7 +12,7 @@ endif
 # Custom network:
 # make opt NNUE=1 NNUE_NET=../nnue/data/other.bin
 ifdef NNUE
-NNUE_NET ?= ../nnue/data/full_psq.bin
+NNUE_NET ?= ../nnue/data/net.bin
 CFLAGS += -DUSE_NNUE -DNNUE_EMBED_FILE='"$(NNUE_NET)"'
 endif
 

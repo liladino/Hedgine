@@ -517,16 +517,16 @@ static inline int handCraftedEval(
 // 	return 0;
 // }
 
-// static inline int kingDist(u64 wk, u64 bk){
-// 	int w = __builtin_ctzll(wk);
-// 	int b = __builtin_ctzll(bk);
+static inline int squareDist(u64 sq1, u64 sq2){
+	int a = __builtin_ctzll(sq1);
+	int b = __builtin_ctzll(sq2);
 	
-// 	return i_min(abs(w/8 - b/8), abs((w & 7) - (b & 7)));
-// }
+	return i_min(abs(a/8 - b/8), abs((a & 7) - (b & 7)));
+}
 
-// static inline int squareColor(int sq) {
-// 	return ((sq >> 3) ^ (sq & 7)) & 1;
-// }
+static inline int squareColor(int sq) {
+	return ((sq >> 3) ^ (sq & 7)) & 1;
+}
 
 static int hceScore(const bitboard* board, int pieces, int pawncount){
 	u64 whitePieces = enemypieces(board, white);
@@ -602,8 +602,14 @@ static int hceScore(const bitboard* board, int pieces, int pawncount){
 				(wn == 2 && br == 1) ||
 				(bn == 2 && wr == 1);
 
+			// KRR vs KR
+			bool twoRooksVsRook = (wr + br == 3); 
+
 			if (rookMinorVsRook || twoKnightsVsRook){
 				score /= 8;
+			}
+			if (twoRooksVsRook) {
+				score = score * 4 / 5;
 			}
 		}
 	}
@@ -624,9 +630,16 @@ int staticEval(bitboard *board, sidetomove tomove)
 			return 0;
 		}
 
-		// both KNN-K and KN-KN are likely draws
-		if (2 == pieces && counter((board->piece[wknight] | board->piece[bknight])) == 2){
-			return 0;
+		if (2 == pieces) {
+			// both KNN-K and KN-KN are likely draws
+			if (2 == counter((board->piece[wknight] | board->piece[bknight]))){
+				return 0;
+			}
+			
+			//two bishops left is a draw 
+			if (board->piece[wbishop] && board->piece[bbishop]){
+				return 0;
+			}
 		}
 
 		// Bare kings
@@ -645,7 +658,7 @@ int staticEval(bitboard *board, sidetomove tomove)
 		};
 		sidetomove weaker = material[0] > material[1] ? black : white;
 		if (0 == board->piece[wpawn + weaker * 6] &&
-			3 >= material[weaker] &&
+			5 >= material[weaker] &&
 			5 <= material[1-weaker] - material[weaker]	
 		){
 			score = hceScore(board, pieces, pawncount);
@@ -667,6 +680,46 @@ int staticEval(bitboard *board, sidetomove tomove)
 	 */
 	if (board->fmv > 60) {
 		score = score * (140 - board->fmv) / 80;
+	}
+
+	/* wrong color bishop with flank pawn */
+	if (1 == pawncount 
+		&& 1 == pieces 
+		&& (0x8181818181818181LLU 
+			& (board->piece[wpawn] | board->piece[bpawn]))
+		&& ((board->piece[wbishop] && board->piece[wpawn]) 
+			|| (board->piece[bbishop] && board->piece[bpawn]))
+	){
+		if (board->piece[wbishop]){
+			int pawn = __builtin_ctzll(board->piece[wpawn]) / 8 + 1;
+			if (0 == squareColor(__builtin_ctzll(board->piece[wbishop]))
+				&& (0x0101010101010101LLU & board->piece[wpawn])
+				&& (board->piece[bking] & (0x0303030303030303LLU << (pawn * 8)))
+			){
+				score = score * squareDist(board->piece[bking], 1LLU << 55) / 7;
+			}
+			if (1 == squareColor(__builtin_ctzll(board->piece[wbishop]))
+				&& (0x8080808080808080LLU & board->piece[wpawn])
+				&& (board->piece[bking] & (0xC0C0C0C0C0C0C0C0LLU << (pawn * 8)))
+			){
+				score = score * squareDist(board->piece[bking], 1LLU << 63) / 7;
+			}
+		}
+		else {
+			int pawn = 7 - __builtin_ctzll(board->piece[bpawn]) / 8 + 1;
+			if (1 == squareColor(__builtin_ctzll(board->piece[bbishop]))
+				&& (0x0101010101010101LLU & board->piece[bpawn])
+				&& (board->piece[wking] & (0x0303030303030303LLU >> (pawn * 8)))
+			){
+				score = score * squareDist(board->piece[wking], 1LLU) / 7;
+			}
+			if (0 == squareColor(__builtin_ctzll(board->piece[bbishop]))
+				&& (0x8080808080808080LLU & board->piece[bpawn])
+				&& (board->piece[wking] & (0xC0C0C0C0C0C0C0C0LLU >> (pawn * 8)))
+			){
+				score = score * squareDist(board->piece[bking], 1LLU << 7) / 7;
+			}
+		}
 	}
 	
 	return tomove == white ? score : -score;
