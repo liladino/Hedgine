@@ -90,17 +90,19 @@ nnue/__pycache__/
 nnue/games/
 nnue/data/*
 *.bin
-!nnue/data/full_psq.bin
-!nnue/data/full_psq.golden.txt
-!nnue/data/blind_all.bin
-!nnue/data/blind_all.golden.txt
-!nnue/data/blind_occ.bin
-!nnue/data/blind_occ.golden.txt
-!nnue/data/blind_counts.bin
-!nnue/data/blind_counts.golden.txt
-!nnue/data/blind_counts_kings.bin
-!nnue/data/blind_counts_kings.golden.txt
-!nnue/data/blind_occ_counts.bin
-!nnue/data/blind_occ_counts.golden.txt
-!nnue/data/blind_occ_kings.bin
-!nnue/data/blind_occ_kings.golden.txt
+!nnue/data/net.bin
+!nnue/data/net.golden.txt
+# !nnue/data/full_psq.bin
+# !nnue/data/full_psq.golden.txt
+# !nnue/data/blind_all.bin
+# !nnue/data/blind_all.golden.txt
+# !nnue/data/blind_occ.bin
+# !nnue/data/blind_occ.golden.txt
+# !nnue/data/blind_counts.bin
+# !nnue/data/blind_counts.golden.txt
+# !nnue/data/blind_counts_kings.bin
+# !nnue/data/blind_counts_kings.golden.txt
+# !nnue/data/blind_occ_counts.bin
+# !nnue/data/blind_occ_counts.golden.txt
+# !nnue/data/blind_occ_kings.bin
+# !nnue/data/blind_occ_kings.golden.txt
